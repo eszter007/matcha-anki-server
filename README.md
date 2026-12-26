@@ -44,15 +44,11 @@ Then choose **Flashcards → Sync Flashcards** on the reader.
 
 Each sync also syncs the server with AnkiWeb, before and after the reader's own changes. When the two cannot be merged (a full sync, for example after a note type was changed in Anki desktop), the server takes AnkiWeb's copy, adds back what the reader sent since the last AnkiWeb sync (reviews, mined words, new decks and note types), and sends that to AnkiWeb. A note is only added back if the fields and card templates of its note type were not changed in Anki, a note or card deleted in Anki stays deleted, and for one changed on both sides the newer change wins, as in Anki.
 
-### CrossPoint with Dessen plugins
+### The Flashcards app for matcha-reader and CrossPoint
 
-The [Flashcards plugin](https://github.com/eszter007/dessen-matcha-plugins/tree/main/plugins/flashcards) for CrossPoint syncs with this server too. Put a `config.json` in the plugin's folder on the SD card:
+The [Flashcards app](https://github.com/eszter007/dessen-matcha-plugins/tree/main/plugins/flashcards) syncs with this server too. In the app, open the settings icon, then **Flashcards Sync**, and enter the server address (`http://<server address>:8080`), your `MATCHA_TOKEN` as the server key, and the names of your decks. The app's [guide](https://github.com/eszter007/dessen-matcha-plugins/blob/main/docs/USER_GUIDE.md#flashcards) has the details.
 
-```json
-{"server": "http://<server address>:8080", "key": "<your MATCHA_TOKEN>", "anki": ["Deck name"], "migaku": ["Deck name"]}
-```
-
-The plugin only decodes PNG. It asks for other pictures as `<file>.png` (for example `photo.jpg.png`), and the server sends them converted to a grayscale PNG that fits an e-ink screen, as it does for WebP.
+The server sends the cards in the app's own format, with only the CSS each card uses, and pictures already scaled and converted to black and white for the screen.
 
 ## Migaku
 

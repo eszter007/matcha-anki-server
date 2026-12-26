@@ -268,6 +268,16 @@ class Api:
         import re
         import struct
 
+        from .device_css import sized_images, trim_css
+
+        sizes: dict = {}
+
+        def picture_size(name: str):
+            # The size device.picture sends it at by default (380 x 320 at most).
+            if name not in sizes:
+                sizes[name] = self._picture_size(name)
+            return sizes[name]
+
         ids = params.get("ids") or []
         if len(ids) > 1000:
             raise invalid("at most 1000 ids")
@@ -311,14 +321,17 @@ class Api:
                 total += 200
                 continue
             shown = self.cards_render({"id": raw})
-            css_name = fnv(shown["css"])
-            header["css"][css_name] = shown["css"]
-            for side in (shown["questionHtml"], shown["answerHtml"]):
+            both = shown["questionHtml"] + shown["answerHtml"]
+            css = trim_css(shown["css"], both)
+            sides = [sized_images(s, css, picture_size) for s in (shown["questionHtml"], shown["answerHtml"])]
+            css_name = fnv(css)
+            header["css"][css_name] = css
+            for side in sides:
                 for name in img.findall(side):
                     if name not in header["images"]:
                         header["images"].append(name)
             entry = struct.pack("<Q", card.id)
-            for side in (shown["questionHtml"], shown["answerHtml"]):
+            for side in sides:
                 data = ("\u001eH" + css_name + "\u001f" + side).encode("utf-8")
                 entry += struct.pack("<I", len(data)) + data
             if current_size + len(entry) > chunk_bytes:
@@ -354,11 +367,16 @@ class Api:
 
         from PIL import Image
 
-        name = str(params.get("filename", ""))
+        from .device_css import split_width
+
+        # "a.png#w120": device.pack found it drawn 120 device px wide.
+        name, shown_w = split_width(str(params.get("filename", "")))
         path = self._media_path(name)
         if path is None:
             raise not_found("Media file")
         max_w = max(1, min(int(params.get("maxWidth", 380)), 2000))
+        if shown_w:
+            max_w = min(max_w, shown_w)
         max_h = max(1, min(int(params.get("maxHeight", 320)), 2000))
         with Image.open(path) as im:
             im.seek(0)
@@ -379,6 +397,21 @@ class Api:
                 if px[x, y] < bayer[y & 3][x & 3] * 16 + 8:
                     out[y * row_bytes + x // 8] |= 0x80 >> (x % 8)
         return {"width": tw, "height": th, "bits": base64.b64encode(bytes(out)).decode("ascii")}
+
+    def _picture_size(self, name: str, max_w: int = 380, max_h: int = 320):
+        """A picture's size as device.picture fits it, or None when it can't be read."""
+        from PIL import Image
+
+        try:
+            path = self._media_path(name)
+            if path is None:
+                return None
+            with Image.open(path) as im:
+                w, h = im.size
+        except Exception:
+            return None
+        tw = max(1, min(max_w, w * max_h // max(h, 1), w))
+        return tw, max(1, min(h * tw // w, max_h))
 
     def _media_path(self, name: str) -> str | None:
         """A media file's path, fetched from the media source when missing here."""
