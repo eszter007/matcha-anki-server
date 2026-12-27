@@ -265,10 +265,9 @@ class Api:
         u32 + back) of the HTML cards. The reply ends once it passes maxBytes; the device asks
         again from ids[done:]."""
         import json
-        import re
         import struct
 
-        from .device_css import sized_images, trim_css
+        from .device_css import image_names, sized_images, trim_css
 
         sizes: dict = {}
 
@@ -283,7 +282,6 @@ class Api:
             raise invalid("at most 1000 ids")
         max_bytes = max(1024, min(int(params.get("maxBytes", 96 * 1024)), 1024 * 1024))
         chunk_bytes = 64 * 1024
-        img = re.compile(r"""<img\b[^>]*?\bsrc\s*=\s*["']?([^"'\s>]+)""", re.I)
 
         def fnv(text: str) -> str:
             h = 0x811C9DC5
@@ -327,7 +325,7 @@ class Api:
             css_name = fnv(css)
             header["css"][css_name] = css
             for side in sides:
-                for name in img.findall(side):
+                for name in image_names(side):
                     if name not in header["images"]:
                         header["images"].append(name)
             entry = struct.pack("<Q", card.id)
@@ -414,12 +412,18 @@ class Api:
         return tw, max(1, min(h * tw // w, max_h))
 
     def _media_path(self, name: str) -> str | None:
-        """A media file's path, fetched from the media source when missing here."""
+        """A media file's path, fetched from the media source when missing here. The name may be as
+        a card's HTML writes it: "Tom &amp; Jerry.jpg", "a%20b.jpg"."""
         import os
+        from html import unescape
+        from urllib.parse import unquote
 
-        if not name or "/" in name or "\\" in name or name.startswith("."):
-            raise invalid("filename must be a plain media file name")
-        path = os.path.join(self.col.media.dir(), name)
+        for written in dict.fromkeys((name, unescape(name), unquote(unescape(name)))):
+            if not written or "/" in written or "\\" in written or "\0" in written or written.startswith("."):
+                raise invalid("filename must be a plain media file name")
+            path = os.path.join(self.col.media.dir(), written)
+            if os.path.isfile(path):
+                return path
         if not os.path.isfile(path) and self.media_source is not None:
             fetched = self.media_source(self.col, name)
             if fetched:

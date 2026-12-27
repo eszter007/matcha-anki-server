@@ -1,4 +1,4 @@
-from matcha_anki_server.device_css import shown_width, sized_images, split_width, trim_css
+from matcha_anki_server.device_css import image_names, shown_width, sized_images, split_width, trim_css
 
 CSS = """/* note type */
 .card { font-size: 20px; }
@@ -34,3 +34,10 @@ def test_shown_width_follows_css_and_height():
 def test_trim_css_reads_unquoted_class_and_id():
     out = trim_css("ul.zebra li:not(.keep){text-decoration:line-through}#k{color:red}", "<ul class=zebra><li id=k>a</li></ul>")
     assert out == "ul.zebra li:not(.keep){text-decoration:line-through}#k{color:red}"
+
+
+def test_picture_names_with_spaces_and_entities():
+    html = """<img src="my photo 1.jpg"><img class=x src='l"été.png'><img src=plain.png><img src="Tom &amp; Jerry.gif"><img src="">"""
+    assert image_names(html) == ["my photo 1.jpg", 'l"été.png', "plain.png", "Tom &amp; Jerry.gif"]
+    out = sized_images('<img src="my photo 1.jpg" width="100">', "", {"my photo 1.jpg": (380, 200)}.get)
+    assert out == '<img src="my photo 1.jpg#w146" width="100">'

@@ -103,6 +103,8 @@ def _img_rules(css: str) -> dict:
 
 
 IMG = re.compile(r"<img\b[^>]*>", re.I)
+# A name in quotes may have spaces.
+SRC = re.compile(r"""\bsrc\s*=\s*(?:"(?P<a>[^"]*)"|'(?P<b>[^']*)'|(?P<c>[^"'\s>]+))""", re.I)
 ATTR = re.compile(r"""\b([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
 
 
@@ -124,20 +126,27 @@ def shown_width(tag: str, css_img: dict, size: tuple[int, int] | None) -> int | 
     return None if w is None else max(1, w)
 
 
+def image_names(html: str) -> list[str]:
+    """The src of each <img>, as written: entities stay, since the device names its files by it."""
+    found = (SRC.search(tag) for tag in IMG.findall(html))
+    return [m[m.lastgroup] for m in found if m and m[m.lastgroup]]
+
+
 def sized_images(html: str, css: str, size_of) -> str:
     """Adds "#w<width>" to the src of each <img> drawn narrower than its picture."""
     css_img = _img_rules(css)
 
     def one(m):
         tag = m.group(0)
-        src = re.search(r"""\bsrc\s*=\s*["']?([^"'\s>]+)""", tag, re.I)
-        if not src or "#" in src.group(1):
+        src = SRC.search(tag)
+        if not src or not src[src.lastgroup] or "#" in src[src.lastgroup]:
             return tag
-        size = size_of(src.group(1))
+        size = size_of(src[src.lastgroup])
         w = shown_width(tag, css_img, size)
         if w is None or (size and w >= size[0]):
             return tag
-        return tag[:src.start(1)] + f"{src.group(1)}#w{w}" + tag[src.end(1):]
+        end = src.end(src.lastgroup)
+        return tag[:end] + f"#w{w}" + tag[end:]
 
     return IMG.sub(one, html)
 
