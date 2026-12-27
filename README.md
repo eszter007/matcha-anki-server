@@ -57,7 +57,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Your collection in `./data` and your `.env` stay. If your `docker-compose.yml` still has the line `build: .`, replace the file with the current one first. On Google Cloud, see [below](#google-cloud).
+Your collection in `./data` and your `.env` stay. If your `docker-compose.yml` has the line `build: .`, or the server does not start on Linux, first replace the file with the [current one](https://raw.githubusercontent.com/eszter007/matcha-anki-server/main/docker-compose.yml). On Google Cloud, see [below](#google-cloud).
 
 Once a day the server asks GitHub if there is a newer [release](https://github.com/eszter007/matcha-anki-server/releases). If there is, it says so in its log (`docker compose logs`) and at `/health`:
 
@@ -102,9 +102,9 @@ The server can also bring your Migaku decks to the app, next to (or instead of) 
 Add your Migaku login to `.env`:
 
 ```
-MIGAKU_EMAIL=you@example.com
-MIGAKU_PASSWORD=your-migaku-password
-TZ=Europe/Berlin
+MIGAKU_EMAIL='you@example.com'
+MIGAKU_PASSWORD='your-migaku-password'
+TZ='Europe/Berlin'
 ```
 
 `TZ` should be your time zone: Migaku's day starts at 4 am local time, and the server counts days the same way.
