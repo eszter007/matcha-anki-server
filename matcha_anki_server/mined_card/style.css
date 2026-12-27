@@ -1,0 +1,72 @@
+/* Matcha's card: a double rule, the word on the spine, the sentence beside it. */
+.card {
+  margin: 0;
+  padding: 12px;
+  font-family: "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", "Noto Serif SC", Georgia, serif;
+  font-size: 20px;
+  line-height: 1.5;
+  text-align: left;
+  color: #111;
+  background: #fff;
+}
+.card.nightMode, .card.night_mode { color: #e8e8e8; background: #1f1f1f; }
+#matcha, #matcha * { box-sizing: border-box; }
+#matcha {
+  display: flex;
+  max-width: 460px;
+  margin: 0 auto;
+  height: calc(100vh - 24px);
+  min-height: 420px;
+  max-height: 720px;
+  border: 6px double currentColor;
+}
+#matcha.back { height: auto; min-height: min(calc(100vh - 24px), 720px); max-height: none; }
+#matcha.ja { flex-direction: row-reverse; }
+
+.spine {
+  flex: 0 0 26%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 16px 0;
+  border-right: 1px solid currentColor;
+}
+.ja .spine { border-right: 0; border-left: 1px solid currentColor; }
+.back .spine { max-height: 720px; }
+.word {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.latin .word { transform: rotate(180deg); font-size: 46px; }
+.back.ja .word { font-size: 54px; }
+.word rt { font-size: 0.34em; font-weight: 400; }
+#matcha:not(.ja) rt { display: none; }
+
+.page { flex: 1; min-width: 0; padding: 20px 18px; display: flex; flex-direction: column; }
+.sentence b { font-weight: 700; border-bottom: 2px solid currentColor; }
+.book { font-style: italic; font-size: 16px; }
+
+.front .page { justify-content: center; overflow: hidden; }
+.front:not(.ja) .sentence { margin: auto 0; font-size: 23px; }
+.front:not(.ja) .sentence::before { content: "\201C"; display: block; height: 40px; font: 700 76px/1 Georgia, serif; }
+.front:not(.ja) .book { border-top: 1px solid currentColor; padding-top: 6px; }
+.front.ja .page { flex-direction: row-reverse; justify-content: space-between; }
+.front.ja .sentence { writing-mode: vertical-rl; height: 100%; font-size: 24px; line-height: 1.65; }
+.front.ja .sentence b { border-bottom: 0; border-right: 2px solid currentColor; }
+.front.ja .book { writing-mode: vertical-rl; align-self: flex-end; max-height: 100%; font-style: normal; font-size: 18px; }
+
+.ja .reading { display: none; }
+.reading { font-size: 22px; padding-bottom: 8px; margin-bottom: 12px; border-bottom: 1px solid currentColor; }
+.def { font-size: 18px; }
+.pos { font-weight: 700; margin-bottom: 4px; }
+.sense { display: flex; margin-top: 6px; }
+.sense b { flex: 0 0 1.6em; }
+.more { margin-left: 1.6em; font-size: 15px; opacity: 0.75; }
+.foot { margin-top: auto; }
+.foot .sentence { border-top: 1px solid currentColor; margin-top: 20px; padding-top: 12px; }
+.foot .book { margin-top: 8px; }
+.back.ja .book { font-style: normal; }

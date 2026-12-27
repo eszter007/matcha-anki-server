@@ -49,6 +49,8 @@ The first sync loads all cards and can take long for a big deck. Later syncs loa
 
 If you have words saved in matcha, a sync moves them to Anki, into decks such as `Matcha::Deutsch`. **Mined Words To** in the app chooses Anki (the default) or Migaku.
 
+In Anki these cards look like the ones in the app: the word on a spine, the sentence beside it. Flashcards 0.1 created the note type (**Matcha sentence**) without this design. The server adds it at the next sync, unless you changed the note type's template or styling yourself.
+
 The app's [guide](https://github.com/eszter007/dessen-matcha-plugins/blob/main/docs/USER_GUIDE.md#flashcards) explains the rest.
 
 ## Syncing with AnkiWeb

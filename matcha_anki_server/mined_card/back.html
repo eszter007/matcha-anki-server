@@ -1,0 +1,36 @@
+<div id="matcha" class="back">
+<div class="spine"><div class="word">{{#Furigana}}{{furigana:Furigana}}{{/Furigana}}{{^Furigana}}<ruby>{{Word}}<rt>{{Reading}}</rt></ruby>{{/Furigana}}</div></div>
+<div class="page">
+{{#Reading}}<div class="reading">{{Reading}}</div>{{/Reading}}
+<div class="def">{{Definition}}</div>
+<div class="foot">
+<div class="sentence">{{Sentence}}</div>
+{{#Book}}<div class="book">{{Book}}</div>{{/Book}}
+</div>
+</div>
+</div>
+<script>
+(function () {
+  var c = document.getElementById("matcha"), q = function (s) { return c.querySelector(s); };
+  var text = q(".spine").textContent + q(".sentence").textContent;
+  c.classList.add(/[\u3041-\u30ff]/.test(text) ? "ja" : /[\u3400-\u9fff\uac00-\ud7af]/.test(q(".spine").textContent) ? "cjk" : "latin");
+  var def = q(".def");
+  if (def) {
+    var lines = def.innerHTML.split(/<br\s*\/?>|\n/i), numbered = /^\s*(\d{1,2})\.\s+(.*)$/, seen = false;
+    var senses = lines.some(function (l) { return numbered.test(l); });
+    def.innerHTML = lines.map(function (l, i) {
+      var m = l.match(numbered);
+      if (!l.trim()) return "";
+      if (m) { seen = true; return '<div class="sense"><b>' + m[1] + "</b><span>" + m[2] + "</span></div>"; }
+      if (senses ? !seen : i === 0 && lines.length > 1 && l === l.toUpperCase()) return '<div class="pos">' + l + "</div>";
+      return '<div class="' + (seen ? "more" : "plain") + '">' + l + "</div>";
+    }).join("");
+  }
+  var fit = function (box, inner, min) {
+    var size = parseFloat(getComputedStyle(inner).fontSize);
+    while (size > min && (box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1)) inner.style.fontSize = --size + "px";
+  };
+  fit(q(".spine"), q(".word"), 18);
+  if (c.classList.contains("front")) fit(q(".page"), q(".sentence"), 13);
+})();
+</script>

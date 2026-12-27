@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from anki.collection import Collection
 
-from . import ankiweb
+from . import ankiweb, mined_card
 
 RATINGS = ["again", "hard", "good", "easy"]  # revlog ease 1..4
 KINDS = ["learning", "review", "relearning", "filtered", "manual", "rescheduled"]  # revlog type 0..5
@@ -472,6 +472,8 @@ class Api:
                 self.col = self.syncer(self.col)
             elif self.sync_settings is not None:
                 self.col = ankiweb.sync(self.col, self.sync_settings)
+                if mined_card.restyle(self.col):
+                    self.col = ankiweb.sync(self.col, self.sync_settings)
             else:
                 raise RpcError(1011, "authenticationRequired",
                                f"No {self.service} account is configured on the server.")
@@ -578,6 +580,7 @@ class Api:
             mm.add_template(model, tmpl)
         model["css"] = str(params.get("css", ""))
         mm.add(model)
+        mined_card.restyle(self.col)
         return self.note_types_get({"noteType": {"name": name}})
 
     def note_types_get(self, params: dict) -> dict:
