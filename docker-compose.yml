@@ -3,6 +3,9 @@ services:
   matcha-anki:
     image: ghcr.io/eszter007/matcha-anki-server:latest
     restart: unless-stopped
+    # Docker creates ./data for root: hand it to the server's own user, then run as that user.
+    user: root
+    entrypoint: ["sh", "-c", "chown -R matcha /data || true; exec setpriv --reuid matcha --regid matcha --init-groups python -m matcha_anki_server"]
     ports:
       - "8080:8080"
     environment:

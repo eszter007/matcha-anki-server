@@ -1,0 +1,28 @@
+# Follows the README's steps on a fresh Linux machine: docker-compose.yml, .env, docker compose up.
+name: Docker Compose
+
+on:
+  push:
+    branches: [main]
+    paths: ["docker-compose.yml", ".github/workflows/compose.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: The server starts and answers
+        run: |
+          mkdir "$RUNNER_TEMP/matcha-server" && cp docker-compose.yml "$RUNNER_TEMP/matcha-server" && cd "$RUNNER_TEMP/matcha-server"
+          printf '%s\n' "MATCHA_TOKEN='test-key-0123456789'" "MIGAKU_EMAIL='a@example.com'" "MIGAKU_PASSWORD='pa\$word #1'" "TZ=Europe/Berlin" > .env
+          docker compose up -d
+          for i in $(seq 1 20); do curl -fs localhost:8080/health && break; sleep 2; done
+          docker compose logs
+          curl -fs localhost:8080/health | grep '"ok":true'
+          test "$(docker compose exec -T matcha-anki printenv MIGAKU_PASSWORD)" = 'pa$word #1'
+          docker compose exec -T matcha-anki grep -P '^Uid:\t10001' /proc/1/status
+          docker compose restart && sleep 8 && curl -fs localhost:8080/health

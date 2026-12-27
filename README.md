@@ -17,23 +17,34 @@ You do not need this server to review a word list or the words you saved in matc
 
 ## Run it with Docker
 
-1. Make a folder and put [`docker-compose.yml`](docker-compose.yml) in it.
-2. Make a file named `.env` next to it:
+The server is a small program. It runs on a computer that is always on, for example a NAS or a Raspberry Pi (64-bit system).
+
+1. Install [Docker](https://docs.docker.com/get-started/get-docker/) on that computer.
+2. Make a new folder there, for example `matcha-server`.
+3. Open [docker-compose.yml](https://raw.githubusercontent.com/eszter007/matcha-anki-server/main/docker-compose.yml) and save it in that folder (Windows: Ctrl+S, Mac: Cmd+S). The file must be named `docker-compose.yml`.
+4. In the same folder, make a text file named `.env`. The name starts with a dot and has no `.txt` at the end. Put this in it, with your own details between the quotes:
 
    ```
-   MATCHA_TOKEN=a-long-random-key
-   ANKIWEB_USERNAME=you@example.com
-   ANKIWEB_PASSWORD=your-ankiweb-password
+   MATCHA_TOKEN='make-up-a-long-password'
+   ANKIWEB_USERNAME='you@example.com'
+   ANKIWEB_PASSWORD='your-ankiweb-password'
+   MIGAKU_EMAIL='you@example.com'
+   MIGAKU_PASSWORD='your-migaku-password'
+   TZ='Europe/Berlin'
    ```
 
-   `MATCHA_TOKEN` is the key the app sends. Use at least 16 random characters, for example from `openssl rand -hex 24`. Leave out the two AnkiWeb lines to run without AnkiWeb. For Migaku decks, add the lines from [Migaku](#migaku).
-3. Start it:
+   - `MATCHA_TOKEN` is a new password that you make up, with at least 16 letters and numbers. Later you enter the same one in the app as **Server Key**.
+   - Only Anki? Delete the two `MIGAKU` lines. Only Migaku? Delete the two `ANKIWEB` lines.
+   - Migaku works only if you sign in there with email and password, not with Google or Apple.
+   - `TZ` is your time zone.
+5. Open a terminal in that folder and run:
 
    ```
    docker compose up -d
    ```
+6. Wait a minute. Then open `http://<address of that computer>:8080/health` in a browser, for example `http://192.168.1.2:8080/health`. If you see `"ok":true`, the server is running.
 
-The server listens on port 8080. The collection is kept in `./data`. `.env` and `data/` are never committed (see `.gitignore`).
+Use this address only in your home network. For access from outside, see [below](#reaching-it-from-outside-your-home). Your cards are kept in the folder `data` next to the two files.
 
 The image runs on x86-64 and ARM64 (Raspberry Pi 3 and newer with a 64-bit system). To run your own changes, clone this repository and build the image with `docker build -t ghcr.io/eszter007/matcha-anki-server:latest .`.
 
