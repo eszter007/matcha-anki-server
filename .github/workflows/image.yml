@@ -1,0 +1,49 @@
+# A tag such as v0.1.1 tests the server and publishes its Docker image. Make the GitHub release
+# afterwards: running servers take it as "an update is ready".
+name: Docker image
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: The tag is the server's version
+        id: version
+        run: |
+          version=$(python -c "import matcha_anki_server as m; print(m.__version__)")
+          test "v$version" = "$GITHUB_REF_NAME"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: python -m pytest -q tests
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/eszter007/matcha-anki-server:${{ steps.version.outputs.version }}
+            ghcr.io/eszter007/matcha-anki-server:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/eszter007/matcha-anki-server
+            org.opencontainers.image.description=Sync server for the Matcha Flashcards app
+            org.opencontainers.image.licenses=CC-BY-NC-SA-4.0

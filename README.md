@@ -10,15 +10,15 @@ You do not need this server to review a word list or the words you saved in matc
 
 ## What you need
 
-- An e-reader with the [Flashcards app](https://github.com/eszter007/dessen-matcha-plugins/releases/tag/flashcards-v0.1) installed and a saved Wi-Fi network. The app needs a board with PSRAM.
+- An e-reader with the [Flashcards app](https://github.com/eszter007/dessen-matcha-plugins/releases) installed and a saved Wi-Fi network. The app needs a board with PSRAM.
 - A computer or server that is always on: a NAS, a Raspberry Pi, a home server, or a small cloud VM.
 - Docker.
 - An AnkiWeb account for your Anki decks, a Migaku account for your Migaku decks, or both. Without AnkiWeb the server keeps its own Anki collection, filled only by the app.
 
 ## Run it with Docker
 
-1. Clone this repository.
-2. Make a file named `.env` next to `docker-compose.yml`:
+1. Make a folder and put [`docker-compose.yml`](docker-compose.yml) in it.
+2. Make a file named `.env` next to it:
 
    ```
    MATCHA_TOKEN=a-long-random-key
@@ -34,6 +34,27 @@ You do not need this server to review a word list or the words you saved in matc
    ```
 
 The server listens on port 8080. The collection is kept in `./data`. `.env` and `data/` are never committed (see `.gitignore`).
+
+The image runs on x86-64 and ARM64 (Raspberry Pi 3 and newer with a 64-bit system). To run your own changes, clone this repository and build the image with `docker build -t ghcr.io/eszter007/matcha-anki-server:latest .`.
+
+## Updating
+
+Run this in the folder with `docker-compose.yml`:
+
+```
+docker compose pull
+docker compose up -d
+```
+
+Your collection in `./data` and your `.env` stay. If your `docker-compose.yml` still has the line `build: .`, replace the file with the current one first. On Google Cloud, see [below](#google-cloud).
+
+Once a day the server asks GitHub if there is a newer [release](https://github.com/eszter007/matcha-anki-server/releases). If there is, it says so in its log (`docker compose logs`) and at `/health`:
+
+```
+{"ok":true,"version":"0.1.1","update":"0.1.2"}
+```
+
+It does not install anything by itself. The check is on by default. To turn it off, add `UPDATE_CHECK=off` to `.env`.
 
 ## Set up the Flashcards app
 
@@ -132,7 +153,7 @@ After two or three minutes the server answers at `https://<external-ip with dash
 gcloud secrets versions access latest --secret=matcha-token --project PROJECT
 ```
 
-To update the server, build the image again and restart the VM (`gcloud compute instances reset matcha-anki --zone us-central1-a --project PROJECT`). The collection stays on the VM's disk.
+To update the server, get the new version of this repository, build the image again (the `gcloud builds submit` command above) and restart the VM (`gcloud compute instances reset matcha-anki --zone us-central1-a --project PROJECT`). The collection stays on the VM's disk.
 
 ## Configuration
 
@@ -145,10 +166,11 @@ To update the server, build the image again and restart the VM (`gcloud compute 
 | `TZ` | Your time zone, e.g. `Europe/Berlin`: Migaku's days start at 4 am local time. |
 | `DATA_DIR` | Where the collection is kept. Default `./data`; `/data` in the Docker image. |
 | `PORT` | Default 8080. |
+| `UPDATE_CHECK` | `off` stops the daily check for a newer release. Default on. |
 
 ## API
 
-The app talks to the server at `/api/v1` for Anki and `/migaku/api/v1` for Migaku. It is JSON-RPC in the style of [AnkiConnect](https://git.sr.ht/~foosoft/anki-connect)'s v1 API, plus `device.*` methods made for the app. `GET /health` shows whether the server is running.
+The app talks to the server at `/api/v1` for Anki and `/migaku/api/v1` for Migaku. It is JSON-RPC in the style of [AnkiConnect](https://git.sr.ht/~foosoft/anki-connect)'s v1 API, plus `device.*` methods made for the app. `GET /health` shows whether the server is running, its version, and a newer version if there is one.
 
 ## Development
 

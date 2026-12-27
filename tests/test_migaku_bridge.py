@@ -8,6 +8,7 @@ from matcha_anki_server import migaku_bridge
 from matcha_anki_server.api import Api
 from matcha_anki_server.migaku_mirror import MigakuCard, MigakuReview, Mirror, USN_FROM_MIGAKU
 from matcha_anki_server.server import make_handler
+from matcha_anki_server.updates import UpdateCheck
 
 from test_sync import TOKEN, finish, free_port
 
@@ -24,7 +25,7 @@ def test_endpoint_without_migaku_login(tmp_path):
     anki = Api(str(tmp_path / "anki.anki2"), None)
     migaku = migaku_bridge.make_api(str(tmp_path / "migaku"), "", "")
     port = free_port()
-    http = ThreadingHTTPServer(("127.0.0.1", port), make_handler({"/api/v1": anki, "/migaku/api/v1": migaku}, TOKEN))
+    http = ThreadingHTTPServer(("127.0.0.1", port), make_handler({"/api/v1": anki, "/migaku/api/v1": migaku}, TOKEN, UpdateCheck()))
     threading.Thread(target=http.serve_forever, daemon=True).start()
     try:
         assert rpc(port, "/migaku/api/v1", "api.describe")["result"]["apiMajor"] == 1

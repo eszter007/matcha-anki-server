@@ -11,6 +11,7 @@ Configuration comes from the environment:
   MIGAKU_PASSWORD    is refused
   DATA_DIR           where the collection lives (default ./data); may be temporary
   PORT               default 8080 (Cloud Run sets it)
+  UPDATE_CHECK       "off" stops the daily look for a newer release on GitHub
 """
 from __future__ import annotations
 
@@ -21,14 +22,15 @@ import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import ankiweb, migaku_bridge
+from . import __version__, ankiweb, migaku_bridge
 from .api import Api, RawReply, RpcError
+from .updates import UpdateCheck
 
 MAX_BODY = 4 * 1024 * 1024
 log = logging.getLogger("matcha_anki_server")
 
 
-def make_handler(apis: dict[str, Api], token: str):
+def make_handler(apis: dict[str, Api], token: str, updates: UpdateCheck):
     """apis: request path (no trailing slash) to the Api that answers it."""
     class Handler(BaseHTTPRequestHandler):
         server_version = "MatchaAnkiServer/1"
@@ -47,7 +49,8 @@ def make_handler(apis: dict[str, Api], token: str):
 
         def do_GET(self):
             if self.path == "/health":
-                self._send(200, b'{"ok":true}')
+                self._send(200, json.dumps({"ok": True, "version": __version__, "update": updates.available},
+                                           separators=(",", ":")).encode())
             else:
                 self._send(404)
 
@@ -118,10 +121,13 @@ def main() -> int:
     api = Api(os.path.join(data_dir, "collection.anki2"), settings)
     migaku_api = migaku_bridge.make_api(os.path.join(data_dir, "migaku"), os.environ.get("MIGAKU_EMAIL", ""),
                                         os.environ.get("MIGAKU_PASSWORD", ""))
+    updates = UpdateCheck()
+    if os.environ.get("UPDATE_CHECK", "").strip().lower() not in ("off", "0", "false", "no"):
+        updates.start()
     port = int(os.environ.get("PORT", "8080"))
     server = ThreadingHTTPServer(("0.0.0.0", port),
-                                 make_handler({"/api/v1": api, "/migaku/api/v1": migaku_api}, token))
-    log.info("Listening on port %d", port)
+                                 make_handler({"/api/v1": api, "/migaku/api/v1": migaku_api}, token, updates))
+    log.info("matcha-anki-server %s, listening on port %d", __version__, port)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,7 +1,7 @@
 # Home server / NAS: `docker compose up -d`. Put the secrets in a .env file next to this one.
 services:
   matcha-anki:
-    build: .
+    image: ghcr.io/eszter007/matcha-anki-server:latest
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -12,5 +12,6 @@ services:
       MIGAKU_EMAIL: ${MIGAKU_EMAIL:-}
       MIGAKU_PASSWORD: ${MIGAKU_PASSWORD:-}
       TZ: ${TZ:-UTC}
+      UPDATE_CHECK: ${UPDATE_CHECK:-on}
     volumes:
       - ./data:/data
