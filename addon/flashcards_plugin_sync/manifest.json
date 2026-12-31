@@ -1,0 +1,6 @@
+{
+  "package": "flashcards_plugin_sync",
+  "name": "Sync with Flashcards Plugin",
+  "human_version": "0.1.2",
+  "min_point_version": 250900
+}

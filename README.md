@@ -8,6 +8,8 @@ The server also prepares the cards for the app. It sends only the CSS each card 
 
 You do not need this server to review a word list or the words you saved in matcha. The app reads those from the SD card.
 
+You also do not need it to sync Anki on your computer with the SD card. The Anki add-on **Sync with Flashcards Plugin** does that: see [the app's guide](https://github.com/eszter007/dessen-matcha-plugins/blob/main/plugins/flashcards/docs/GUIDE.md#sync-with-the-sd-card). Its code is in [`addon`](addon), because it prepares the cards with the same code as this server.
+
 ## What you need
 
 - An e-reader with the [Flashcards app](https://github.com/eszter007/dessen-matcha-plugins/releases) installed and a saved Wi-Fi network. The app needs a board with PSRAM.
@@ -189,6 +191,8 @@ The app talks to the server at `/api/v1` for Anki and `/migaku/api/v1` for Migak
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
 ```
+
+`python3 addon/build.py` builds the Anki add-on into `addon/dist`. It is attached to the releases of the [Flashcards app](https://github.com/eszter007/dessen-matcha-plugins/releases), with the app's version number.
 
 ## Support
 

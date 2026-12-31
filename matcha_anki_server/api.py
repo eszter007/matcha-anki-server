@@ -125,17 +125,18 @@ class Api:
 
     def __init__(self, collection_path: str, sync: ankiweb.SyncSettings | None,
                  syncer: Callable[[Collection], Collection] | None = None, service: str = "AnkiWeb",
-                 media_source: Callable[[Collection, str], bytes | None] | None = None):
+                 media_source: Callable[[Collection, str], bytes | None] | None = None, col: Collection | None = None):
         """syncer, when given, replaces the AnkiWeb sync (the Migaku bridge); service names the
         remote in the error a device sees when neither is configured. media_source fetches a media
-        file the collection does not hold yet (the bridge's images, kept by Migaku)."""
+        file the collection does not hold yet (the bridge's images, kept by Migaku). col: a collection
+        that is open already (the Anki add-on's), instead of opening collection_path."""
         self.path = collection_path
         self.sync_settings = sync
         self.syncer = syncer
         self.service = service
         self.media_source = media_source
         self.lock = threading.Lock()
-        self.col = Collection(collection_path)
+        self.col = col or Collection(collection_path)
         self.operations: dict[str, dict] = {}
         self.op_counter = itertools.count(1)
         self.methods: dict[str, Callable[[dict], Any]] = {
@@ -363,8 +364,6 @@ class Api:
         base64 of rows of (width + 7) / 8 bytes, MSB first, set = ink."""
         import base64
 
-        from PIL import Image
-
         from .device_css import split_width
 
         # "a.png#w120": device.pack found it drawn 120 device px wide.
@@ -376,40 +375,48 @@ class Api:
         if shown_w:
             max_w = min(max_w, shown_w)
         max_h = max(1, min(int(params.get("maxHeight", 320)), 2000))
-        with Image.open(path) as im:
-            im.seek(0)
-            im = im.convert("RGBA")
-            white = Image.new("RGBA", im.size, (255, 255, 255, 255))
-            gray = Image.alpha_composite(white, im).convert("L")
-        w, h = gray.size
-        tw = max(1, min(max_w, w * max_h // max(h, 1), w))
-        th = max(1, min(h * tw // w, max_h))
-        if (tw, th) != (w, h):
-            gray = gray.resize((tw, th), Image.BOX)
+        tw, th = self._fit(*self._image_size(path), max_w, max_h)
+        px = self._gray(path, tw, th)
         bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
-        px = gray.load()
         row_bytes = (tw + 7) // 8
         out = bytearray(row_bytes * th)
         for y in range(th):
             for x in range(tw):
-                if px[x, y] < bayer[y & 3][x & 3] * 16 + 8:
+                if px[y * tw + x] < bayer[y & 3][x & 3] * 16 + 8:
                     out[y * row_bytes + x // 8] |= 0x80 >> (x % 8)
         return {"width": tw, "height": th, "bits": base64.b64encode(bytes(out)).decode("ascii")}
 
     def _picture_size(self, name: str, max_w: int = 380, max_h: int = 320):
         """A picture's size as device.picture fits it, or None when it can't be read."""
-        from PIL import Image
-
         try:
             path = self._media_path(name)
-            if path is None:
-                return None
-            with Image.open(path) as im:
-                w, h = im.size
+            return None if path is None else self._fit(*self._image_size(path), max_w, max_h)
         except Exception:
             return None
+
+    @staticmethod
+    def _fit(w: int, h: int, max_w: int, max_h: int) -> tuple[int, int]:
         tw = max(1, min(max_w, w * max_h // max(h, 1), w))
         return tw, max(1, min(h * tw // w, max_h))
+
+    # The two places that decode pictures: Anki desktop has no Pillow, so the add-on replaces them.
+
+    def _image_size(self, path: str) -> tuple[int, int]:
+        from PIL import Image
+
+        with Image.open(path) as im:
+            return im.size
+
+    def _gray(self, path: str, w: int, h: int) -> bytes:
+        """The picture's first frame on white, scaled to w x h (box average), a byte per pixel."""
+        from PIL import Image
+
+        with Image.open(path) as im:
+            im.seek(0)
+            im = im.convert("RGBA")
+            white = Image.new("RGBA", im.size, (255, 255, 255, 255))
+            gray = Image.alpha_composite(white, im).convert("L")
+        return (gray if gray.size == (w, h) else gray.resize((w, h), Image.BOX)).tobytes()
 
     def _media_path(self, name: str) -> str | None:
         """A media file's path, fetched from the media source when missing here. The name may be as
